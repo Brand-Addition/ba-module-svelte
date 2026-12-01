@@ -33,7 +33,7 @@
         <arguments>
             <argument name="converter" xsi:type="object">BA\Svelte\Model\Config\Converter</argument>
             <argument name="schemaLocator" xsi:type="object">BA\Svelte\Model\Config\SchemaLocator</argument>
-            <argument name="fileName" xsi:type="string">svelte.xml</argument>
+            <argument name="fileName" xsi:type="string">npm.xml</argument>
             <argument name="idAttributes" xsi:type="array">
                 <item name="/config/dependencies/dependency" xsi:type="string">name</item>
             </argument>

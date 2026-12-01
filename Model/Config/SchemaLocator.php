@@ -9,11 +9,11 @@ class SchemaLocator implements SchemaLocatorInterface
 {
     public function getSchema(): string
     {
-        return __DIR__ . '/../../etc/svelte.xsd';
+        return __DIR__ . '/../../etc/npm.xsd';
     }
 
     public function getPerFileSchema(): string
     {
-        return __DIR__ . '/../../etc/svelte.xsd';
+        return __DIR__ . '/../../etc/npm.xsd';
     }
 }

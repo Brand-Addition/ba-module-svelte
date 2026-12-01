@@ -17,7 +17,8 @@ class SvelteBuilder
         private readonly \Magento\Framework\Shell $shell,
         private readonly \BA\Svelte\Model\FrontendAssetSync $frontendAssetSync,
         private readonly \Psr\Log\LoggerInterface $logger,
-        private readonly \Magento\Framework\App\State $appState
+        private readonly \Magento\Framework\App\State $appState,
+        private readonly \BA\Svelte\Model\Npm\DependencyManager $npmDependencyManager,
     ) {}
 
     public function configure(
@@ -58,22 +59,13 @@ class SvelteBuilder
             return;
         }
 
-        $this->assertNpmIsAvailable();
-        $this->ensureNodeModules($svelteSourcePath, $output);
+        $this->outputOrLog($output, 'BA Svelte: Making sure npm dependencies are installed...');
+        $this->npmDependencyManager->ensureDependenciesAreInstalled($svelteSourcePath, $output);
 
         foreach ($scdRoots as $scdRoot) {
             $this->frontendAssetSync->sync($scdRoot);
             $this->outputOrLog($output, sprintf('BA Svelte: Building bundle for %s', $scdRoot));
-            $shellOutput = $this->runShellCommand(
-                label: 'npm run build',
-                command: 'cd %s && env SCD_ROOT=%s npm run build',
-                arguments: [$svelteSourcePath, $scdRoot],
-                svelteSourcePath: $svelteSourcePath,
-                scdRoot: $scdRoot
-            );
-            if ($this->showAllOutput) {
-                $this->outputOrLog($output, $shellOutput);
-            }
+            $this->npmDependencyManager->executeNpmScriptCommand('build');
             if ($this->appState->getMode() === \Magento\Framework\App\State::MODE_PRODUCTION) {
                 $this->frontendAssetSync->removeSvelteSourceFromFrontend($scdRoot);
             }
@@ -258,60 +250,6 @@ class SvelteBuilder
         return is_dir($sveltePath) ? $sveltePath : null;
     }
 
-    private function ensureNodeModules(
-        string $svelteSourcePath,
-        ?\Symfony\Component\Console\Output\OutputInterface $output = null,
-    ): void
-    {
-        if ($this->hasBuildDependencies($svelteSourcePath)) {
-            return;
-        }
-
-        if (is_file($svelteSourcePath . DIRECTORY_SEPARATOR . 'package-lock.json')) {
-            $this->outputOrLog($output, 'BA Svelte: Installing dependencies with npm ci...');
-            $shellOutput = $this->runShellCommand(
-                label: 'npm ci',
-                command: 'cd %s && npm ci --ignore-scripts --audit-level=high',
-                arguments: [$svelteSourcePath],
-                svelteSourcePath: $svelteSourcePath
-            );
-            if ($this->showAllOutput) {
-                $this->outputOrLog($output, $shellOutput);
-            }
-            return;
-        }
-
-        $this->outputOrLog($output, 'BA Svelte: Installing dependencies with npm install...');
-        $shellOutput = $this->runShellCommand(
-            label: 'npm install',
-            command: 'cd %s && npm install --ignore-scripts --audit-level=high',
-            arguments: [$svelteSourcePath],
-            svelteSourcePath: $svelteSourcePath
-        );
-        if ($this->showAllOutput) {
-            $this->outputOrLog($output, $shellOutput);
-        }
-    }
-
-    private function hasBuildDependencies(string $svelteSourcePath): bool
-    {
-        $nodeModulesPath = $svelteSourcePath . DIRECTORY_SEPARATOR . 'node_modules';
-
-        return is_dir($nodeModulesPath)
-            && is_file($nodeModulesPath . DIRECTORY_SEPARATOR . '.bin' . DIRECTORY_SEPARATOR . 'vite')
-            && is_dir($nodeModulesPath . DIRECTORY_SEPARATOR . 'svelte');
-    }
-
-    private function assertNpmIsAvailable(): void
-    {
-        $this->runShellCommand(
-            label: 'npm availability check',
-            command: 'command -v npm >/dev/null 2>&1',
-            arguments: [],
-            svelteSourcePath: $this->getSvelteSourcePath()
-        );
-    }
-
     private function hasScdEntryPoint(string $path): bool
     {
         return is_file(
@@ -325,44 +263,6 @@ class SvelteBuilder
             . DIRECTORY_SEPARATOR
             . 'main.js'
         );
-    }
-
-    /**
-     * @param array<int, string> $arguments
-     */
-    private function runShellCommand(
-        string $label,
-        string $command,
-        array $arguments,
-        ?string $svelteSourcePath = null,
-        ?string $scdRoot = null
-    ): string {
-        try {
-            return $this->shell->execute($command, $arguments);
-        } catch (\Magento\Framework\Exception\LocalizedException $exception) {
-            $details = [
-                sprintf('BA Svelte build step failed: %s', $label),
-            ];
-
-            if (is_string($svelteSourcePath) && $svelteSourcePath !== '') {
-                $details[] = sprintf('Svelte source: %s', $svelteSourcePath);
-            }
-
-            if (is_string($scdRoot) && $scdRoot !== '') {
-                $details[] = sprintf('SCD root: %s', $scdRoot);
-            }
-
-            $output = $this->extractShellOutput($exception);
-            if ($output !== '') {
-                $details[] = 'Command output:';
-                $details[] = $output;
-            }
-
-            throw new \Magento\Framework\Exception\LocalizedException(
-                new \Magento\Framework\Phrase(implode(PHP_EOL, $details)),
-                $exception
-            );
-        }
     }
 
     private function extractShellOutput(\Magento\Framework\Exception\LocalizedException $exception): string
