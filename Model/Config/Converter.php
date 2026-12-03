@@ -15,19 +15,27 @@ class Converter implements ConverterInterface
     public function convert($source): array
     {
         $dependencies = [];
-        foreach ($source->getElementsByTagName('dependency') as $dependency) {
-            $name = trim($dependency->getAttribute('name'));
-            $spec = trim($dependency->getAttribute('spec'));
-            if (
-                preg_match('/^(?:@[a-z0-9._~-]+\/)?[a-z0-9._~-]+$/', $name) !== 1
-                || $spec === ''
-            ) {
+        foreach ($source->getElementsByTagName('dependencies') as $dependencyList) {
+            $module = trim($dependencyList->getAttribute('module'));
+            if (preg_match('/^[A-Z][A-Za-z0-9]*_[A-Z][A-Za-z0-9]*$/', $module) !== 1) {
                 throw new LocalizedException(
-                    new Phrase('Invalid Svelte dependency. Each entry needs a valid "name" and non-empty "spec".')
+                    __('Invalid module name "%1" in npm.xml', [$module])
                 );
             }
+            foreach ($dependencyList->getElementsByTagName('dependency') as $dependency) {
+                $name = trim($dependency->getAttribute('name'));
+                $spec = trim($dependency->getAttribute('spec'));
+                if (
+                    preg_match('/^(?:@[a-z0-9._~-]+\/)?[a-z0-9._~-]+$/', $name) !== 1
+                    || $spec === ''
+                ) {
+                    throw new LocalizedException(
+                        new Phrase('Invalid Npm dependency. Each entry needs a valid "name" and non-empty "spec".')
+                    );
+                }
 
-            $dependencies[$name] = $spec;
+                $dependencies[$module] = [$name => $spec];
+            }
         }
 
         return ['dependencies' => $dependencies];
