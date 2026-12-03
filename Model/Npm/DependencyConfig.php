@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace BA\Svelte\Model;
+namespace BA\Svelte\Model\Npm;
 
 use Magento\Framework\Config\ReaderInterface;
 
-class SvelteDependencyConfig
+class DependencyConfig
 {
     public function __construct(
         private readonly ReaderInterface $reader
@@ -13,7 +13,7 @@ class SvelteDependencyConfig
     }
 
     /**
-     * @return array<string, string>
+     * @return list<\BA\Svelte\Model\Dto\NpmDependency>
      */
     public function getDependencies(string $area): array
     {
@@ -22,6 +22,11 @@ class SvelteDependencyConfig
         $globalDependencies = $globalConfig['dependencies'] ?? [];
         $areaDependencies = $areaConfig['dependencies'] ?? [];
 
-        return array_replace($globalDependencies, $areaDependencies);
+        $result = [];
+        $resultList = array_replace($globalDependencies, $areaDependencies);
+        foreach ($resultList as $resultItem) {
+            $result[] = \BA\Svelte\Model\Dto\NpmDependency::fromArray($resultItem);
+        }
+        return $result;
     }
 }

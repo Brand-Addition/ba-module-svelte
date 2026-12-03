@@ -9,14 +9,26 @@ use InvalidArgumentException;
  *
  * Call x() to delete the node_modules that arent needed, and rename the one that is.
  */
-class DependencyManager
+class DependencyManager implements \BA\Svelte\Api\Npm\DependencyManagerInterface
 {
+    public function __construct(
+        private readonly \Magento\Framework\Shell $shell,
+        private readonly \BA\Svelte\Model\Npm\DependencyConfig $dependencyConfig,
+        private readonly \Magento\Framework\App\AreaList $areaList,
+    ) { }
+
     public function ensureDependenciesAreInstalled(
         string $packagesJsonDirectory,
+        string $module,
         bool $showAllOutput = false,
     ): array
     {
         $output = [];
+
+        $deps = [];
+        foreach ($this->areaList->getCodes() as $areaCode) {
+            $deps[$areaCode] = $this->dependencyConfig->getDependencies($areaCode);
+        }
         if ($this->hasBuildDependencies($packagesJsonDirectory)) {
             $output[] = 'NPM dependencies already installed.';
             return $output;
@@ -29,7 +41,6 @@ class DependencyManager
                 label: 'npm ci',
                 command: 'cd %s && npm ci --ignore-scripts --audit-level=high',
                 arguments: [$packagesJsonDirectory],
-                packagesJsonDirectory: $packagesJsonDirectory
             );
             if ($showAllOutput) {
                 $output[] = $shellOutput;
@@ -41,7 +52,6 @@ class DependencyManager
             label: 'npm install',
             command: 'cd %s && npm install --ignore-scripts --audit-level=high',
             arguments: [$packagesJsonDirectory],
-            packagesJsonDirectory: $packagesJsonDirectory
         );
         if ($showAllOutput) {
             $output[] = $shellOutput;
@@ -78,17 +88,18 @@ class DependencyManager
             label: 'npm run '.$command,
             command: 'cd %s && env SCD_ROOT=%s npm run %s',
             arguments: [$packagesJsonDirectory, $scdRoot, $command],
-            packagesJsonDirectory: $packagesJsonDirectory,
         );
     }
 
+    /**
+     * @throws \Magento\Framework\Exception\LocalizedException
+     */
     private function assertNpmIsAvailable(): void
     {
         $this->runShellCommand(
             label: 'npm availability check',
             command: 'command -v npm >/dev/null 2>&1',
             arguments: [],
-            packagesJsonDirectory: $this->getpackagesJsonDirectory()
         );
     }
 
@@ -108,7 +119,6 @@ class DependencyManager
         string $label,
         string $command,
         array $arguments,
-        ?string $packagesJsonDirectory = null,
     ): string {
         try {
             return $this->shell->execute($command, $arguments);
@@ -116,10 +126,6 @@ class DependencyManager
             $details = [
                 sprintf('NPM command failed: %s', $label),
             ];
-
-            if (is_string($packagesJsonDirectory) && $packagesJsonDirectory !== '') {
-                $details[] = sprintf('npm source: %s', $packagesJsonDirectory);
-            }
 
             $output = $this->extractShellOutput($exception);
             if ($output !== '') {
@@ -132,5 +138,42 @@ class DependencyManager
                 $exception
             );
         }
+    }
+
+
+    private function extractShellOutput(\Magento\Framework\Exception\LocalizedException $exception): string
+    {
+        $output = '';
+        $previous = $exception->getPrevious();
+        if ($previous instanceof \Throwable) {
+            $output = trim($previous->getMessage());
+        }
+
+        if ($output === '') {
+            $output = trim($exception->getMessage());
+        }
+
+        if ($output === '') {
+            return '';
+        }
+
+        $lines = preg_split('/\R/', $output) ?: [];
+        $lines = array_values(array_filter(
+            array_map(static fn (string $line): string => rtrim($line), $lines),
+            static fn (string $line): bool => $line !== ''
+        ));
+
+        if (count($lines) > 40) {
+            $lines = array_slice($lines, -40);
+            array_unshift($lines, '... truncated to last 40 lines ...');
+        }
+
+        $output = implode(PHP_EOL, $lines);
+
+        if (strlen($output) > 8000) {
+            $output = '... truncated to last 8000 characters ...' . PHP_EOL . substr($output, -8000);
+        }
+
+        return $output;
     }
 }

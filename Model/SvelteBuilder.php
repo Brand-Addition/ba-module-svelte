@@ -14,7 +14,6 @@ class SvelteBuilder
     public function __construct(
         private readonly \Magento\Framework\Component\ComponentRegistrarInterface $componentRegistrar,
         private readonly \Magento\Framework\App\Filesystem\DirectoryList $directoryList,
-        private readonly \Magento\Framework\Shell $shell,
         private readonly \BA\Svelte\Model\FrontendAssetSync $frontendAssetSync,
         private readonly \Psr\Log\LoggerInterface $logger,
         private readonly \Magento\Framework\App\State $appState,
@@ -263,42 +262,6 @@ class SvelteBuilder
             . DIRECTORY_SEPARATOR
             . 'main.js'
         );
-    }
-
-    private function extractShellOutput(\Magento\Framework\Exception\LocalizedException $exception): string
-    {
-        $output = '';
-        $previous = $exception->getPrevious();
-        if ($previous instanceof \Throwable) {
-            $output = trim($previous->getMessage());
-        }
-
-        if ($output === '') {
-            $output = trim($exception->getMessage());
-        }
-
-        if ($output === '') {
-            return '';
-        }
-
-        $lines = preg_split('/\R/', $output) ?: [];
-        $lines = array_values(array_filter(
-            array_map(static fn (string $line): string => rtrim($line), $lines),
-            static fn (string $line): bool => $line !== ''
-        ));
-
-        if (count($lines) > 40) {
-            $lines = array_slice($lines, -40);
-            array_unshift($lines, '... truncated to last 40 lines ...');
-        }
-
-        $output = implode(PHP_EOL, $lines);
-
-        if (strlen($output) > 8000) {
-            $output = '... truncated to last 8000 characters ...' . PHP_EOL . substr($output, -8000);
-        }
-
-        return $output;
     }
 
     private function outputOrLog(?\Symfony\Component\Console\Output\OutputInterface $output, string $message): void
