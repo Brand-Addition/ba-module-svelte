@@ -798,19 +798,21 @@ Exit criteria for a migrated popup:
 
 ### Adding Build Dependencies
 
-Modules can add npm build dependencies with `etc/npm.xml`. `BA_Svelte` defines its base build dependencies there. The merged dependencies are added to `devDependencies` in the effective build manifest:
+Modules can add npm build dependencies with `etc/npm.xml`.
 
 ```xml
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:module:BA_Svelte:etc/npm.xsd">
-    <dependencies>
+    <dependencies for="BA_Svelte">
         <dependency name="svelte-dnd-action" spec="^0.9.81"/>
     </dependencies>
 </config>
 ```
 
-Put the same file under an area directory, such as `etc/frontend/npm.xml`, to add dependencies only to that area. Global and area dependencies are combined, and an area dependency overrides the global spec for the same package name. Configured dependencies are installed in a temporary build workspace, leaving the module's `package.json` and `package-lock.json` unchanged.
+You can scope your dependencies by area if you wish.
+
+Confirm your dependency with `bin/magento ba:npm:display-config`
 
 *Remember the watch command for development: `bin/magento ba:svelte:watch`*
 
