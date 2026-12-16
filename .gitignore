@@ -1,4 +1,4 @@
-/view/base/web/svelte-src/node_modules/
+/view/base/web/npm-src/node_modules/
 /view/base/web/dist/
 composer.lock
 vendor

@@ -1,5 +1,5 @@
 <script>
-    import SvelteRenderer from '@modules/BA_Svelte/svelte-src/src/SvelteRenderer.svelte';
+    import SvelteRenderer from '@modules/BA_Svelte/npm-src/src/SvelteRenderer.svelte';
 
     let { config = null } = $props();
 </script>

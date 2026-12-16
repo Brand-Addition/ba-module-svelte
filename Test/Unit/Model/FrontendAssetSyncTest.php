@@ -51,19 +51,19 @@ class FrontendAssetSyncTest extends TestCase
         $targetModulePath = $scdRoot . DIRECTORY_SEPARATOR . 'Vendor_Module';
 
         $this->writeFile(
-            $modulePath . '/view/base/web/svelte-src/src/Changed.svelte',
+            $modulePath . '/view/base/web/npm-src/src/Changed.svelte',
             'updated source'
         );
         $this->writeFile(
-            $modulePath . '/view/frontend/web/svelte-src/src/Frontend.svelte',
+            $modulePath . '/view/frontend/web/npm-src/src/Frontend.svelte',
             'frontend source'
         );
         $this->writeFile(
-            $modulePath . '/view/adminhtml/web/svelte-src/src/Admin.svelte',
+            $modulePath . '/view/adminhtml/web/npm-src/src/Admin.svelte',
             'admin source'
         );
         $this->writeFile(
-            $targetModulePath . '/svelte-src/src/Changed.svelte',
+            $targetModulePath . '/npm-src/src/Changed.svelte',
             'stale deployed source'
         );
 
@@ -79,13 +79,13 @@ class FrontendAssetSyncTest extends TestCase
 
         self::assertSame(
             'updated source',
-            file_get_contents($targetModulePath . '/svelte-src/src/Changed.svelte')
+            file_get_contents($targetModulePath . '/npm-src/src/Changed.svelte')
         );
         self::assertSame(
             'frontend source',
-            file_get_contents($targetModulePath . '/svelte-src/src/Frontend.svelte')
+            file_get_contents($targetModulePath . '/npm-src/src/Frontend.svelte')
         );
-        self::assertFileDoesNotExist($targetModulePath . '/svelte-src/src/Admin.svelte');
+        self::assertFileDoesNotExist($targetModulePath . '/npm-src/src/Admin.svelte');
     }
 
     private function writeFile(string $path, string $contents): void

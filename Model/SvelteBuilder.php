@@ -6,13 +6,11 @@ namespace BA\Svelte\Model;
 class SvelteBuilder
 {
     private const MODULE_NAME = 'BA_Svelte';
-    private const RELATIVE_SVELTE_PATH = 'view/frontend/web/svelte-src';
 
     private bool $buildAttempted = false;
     private bool $showAllOutput = false;
 
     public function __construct(
-        private readonly \Magento\Framework\Component\ComponentRegistrarInterface $componentRegistrar,
         private readonly \Magento\Framework\App\Filesystem\DirectoryList $directoryList,
         private readonly \BA\Svelte\Model\FrontendAssetSync $frontendAssetSync,
         private readonly \Psr\Log\LoggerInterface $logger,
@@ -42,24 +40,13 @@ class SvelteBuilder
         }
         $this->buildAttempted = true;
 
-        $svelteSourcePath = $this->getSvelteSourcePath();
-        if ($svelteSourcePath === null) {
-            $this->outputOrLog($output, 'BA Svelte: Skipping build (svelte-src directory not found).');
-            return;
-        }
-
-        if (!is_file($svelteSourcePath . DIRECTORY_SEPARATOR . 'package.json')) {
-            $this->outputOrLog($output, 'BA Svelte: Skipping build (package.json not found).');
-            return;
-        }
-
         if ($scdRoots === []) {
             $this->outputOrLog($output, 'BA Svelte: Skipping build (no deployed frontend packages found).');
             return;
         }
 
         $this->outputOrLog($output, 'BA Svelte: Making sure npm dependencies are installed...');
-        $this->npmDependencyManager->ensureDependenciesAreInstalled($svelteSourcePath, $output);
+        $this->npmDependencyManager->ensureDependenciesAreInstalled('BA_Svelte');
 
         foreach ($scdRoots as $scdRoot) {
             $this->frontendAssetSync->sync($scdRoot);
@@ -232,23 +219,6 @@ class SvelteBuilder
         return $roots;
     }
 
-    private function getSvelteSourcePath(): ?string
-    {
-        $modulePath = $this->componentRegistrar->getPath(
-            \Magento\Framework\Component\ComponentRegistrar::MODULE,
-            self::MODULE_NAME
-        );
-        if (!is_string($modulePath) || $modulePath === '') {
-            return null;
-        }
-
-        $sveltePath = $modulePath
-            . DIRECTORY_SEPARATOR
-            . str_replace('/', DIRECTORY_SEPARATOR, self::RELATIVE_SVELTE_PATH);
-
-        return is_dir($sveltePath) ? $sveltePath : null;
-    }
-
     private function hasScdEntryPoint(string $path): bool
     {
         return is_file(
@@ -256,7 +226,7 @@ class SvelteBuilder
             . DIRECTORY_SEPARATOR
             . self::MODULE_NAME
             . DIRECTORY_SEPARATOR
-            . 'svelte-src'
+            . 'npm-src'
             . DIRECTORY_SEPARATOR
             . 'src'
             . DIRECTORY_SEPARATOR

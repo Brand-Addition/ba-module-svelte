@@ -11,36 +11,46 @@ use InvalidArgumentException;
  */
 class DependencyManager implements \BA\Svelte\Api\Npm\DependencyManagerInterface
 {
+    private const RELATIVE_NPM_PATH = 'view/frontend/web/npm-src';
+
     public function __construct(
         private readonly \Magento\Framework\Shell $shell,
         private readonly \BA\Svelte\Model\Npm\DependencyConfig $dependencyConfig,
         private readonly \Magento\Framework\App\AreaList $areaList,
+        private readonly \Magento\Framework\Component\ComponentRegistrarInterface $componentRegistrar,
     ) { }
 
     public function ensureDependenciesAreInstalled(
-        string $packagesJsonDirectory,
         string $module,
         bool $showAllOutput = false,
     ): array
     {
         $output = [];
+        $npmSourcePath = $this->getNpmSourcePath($module);
+        if ($npmSourcePath === null) {
+            return ['BA Svelte: Skipping build (npm-src directory not found).'];
+        }
+
+        if (!is_file($npmSourcePath . DIRECTORY_SEPARATOR . 'package.json')) {
+            return ['BA Svelte: Skipping build (package.json not found).'];
+        }
 
         $deps = [];
         foreach ($this->areaList->getCodes() as $areaCode) {
-            $deps[$areaCode] = $this->dependencyConfig->getDependencies($areaCode);
+            $deps[$areaCode] = $this->dependencyConfig->getDependencies($areaCode, $module);
         }
-        if ($this->hasBuildDependencies($packagesJsonDirectory)) {
+        if ($this->hasBuildDependencies($npmSourcePath)) {
             $output[] = 'NPM dependencies already installed.';
             return $output;
         }
 
         $output[] = 'Installing NPM dependencies.';
 
-        if (is_file($packagesJsonDirectory . DIRECTORY_SEPARATOR . 'package-lock.json')) {
+        if (is_file($npmSourcePath . DIRECTORY_SEPARATOR . 'package-lock.json')) {
             $shellOutput = $this->runShellCommand(
                 label: 'npm ci',
                 command: 'cd %s && npm ci --ignore-scripts --audit-level=high',
-                arguments: [$packagesJsonDirectory],
+                arguments: [$npmSourcePath],
             );
             if ($showAllOutput) {
                 $output[] = $shellOutput;
@@ -51,7 +61,7 @@ class DependencyManager implements \BA\Svelte\Api\Npm\DependencyManagerInterface
         $shellOutput = $this->runShellCommand(
             label: 'npm install',
             command: 'cd %s && npm install --ignore-scripts --audit-level=high',
-            arguments: [$packagesJsonDirectory],
+            arguments: [$npmSourcePath],
         );
         if ($showAllOutput) {
             $output[] = $shellOutput;
@@ -87,7 +97,7 @@ class DependencyManager implements \BA\Svelte\Api\Npm\DependencyManagerInterface
         return $this->runShellCommand(
             label: 'npm run '.$command,
             command: 'cd %s && env SCD_ROOT=%s npm run %s',
-            arguments: [$packagesJsonDirectory, $scdRoot, $command],
+            arguments: [$packagesJsonDirectory, $command],
         );
     }
 
@@ -175,5 +185,22 @@ class DependencyManager implements \BA\Svelte\Api\Npm\DependencyManagerInterface
         }
 
         return $output;
+    }
+
+    private function getNpmSourcePath($moduleName): ?string
+    {
+        $modulePath = $this->componentRegistrar->getPath(
+            \Magento\Framework\Component\ComponentRegistrar::MODULE,
+            $moduleName
+        );
+        if (!is_string($modulePath) || $modulePath === '') {
+            return null;
+        }
+
+        $sveltePath = $modulePath
+            . DIRECTORY_SEPARATOR
+            . str_replace('/', DIRECTORY_SEPARATOR, self::RELATIVE_NPM_PATH);
+
+        return is_dir($sveltePath) ? $sveltePath : null;
     }
 }

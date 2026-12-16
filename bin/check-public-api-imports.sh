@@ -13,7 +13,7 @@ matches="$(
         --glob '*.mjs' \
         --glob '*.svelte' \
         --glob '!BA/Svelte/view/base/web/js/lib/**' \
-        --glob '!BA/Svelte/view/base/web/svelte-src/**' \
+        --glob '!BA/Svelte/view/base/web/npm-src/**' \
         '@modules/BA_Svelte/js/lib/runtime(\.js|/)' \
         . || true
 )"

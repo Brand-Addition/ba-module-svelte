@@ -36,7 +36,7 @@ After that, you can run `bin/magento ba:svelte:watch` while developing to automa
   Root-style Svelte block for sorted Magento link collections such as `top.links`.
 - `view/frontend/templates/root.phtml`
   Emits the `.svelte-root` wrapper, serialized config, and optional server fallback markup.
-- `view/frontend/web/svelte-src`
+- `view/frontend/web/npm-src`
   Shared Vite source used to build the runtime bundle against the deployed static-content tree.
 - `view/frontend/web/js/lib/i18n.js`
   Public translation helper.
@@ -399,7 +399,7 @@ Why this matters:
 Rules:
 
 - files under `svelte/` and documented `js/` entrypoints are fair to reuse
-- files under `svelte-src/` are build/runtime internals unless documented otherwise
+- files under `npm-src/` are build/runtime internals unless documented otherwise
 
 ## The Public JS APIs
 
@@ -794,7 +794,7 @@ Exit criteria for a migrated popup:
 
 1. Run `bin/magento setup:static-content:deploy`
 2. `BA_Svelte` detects deployed storefront roots containing BA_Svelte assets
-3. For each deployed root, it builds from `view/base/web/svelte-src` (using a temporary workspace when XML dependencies apply)
+3. For each deployed root, it builds from `view/base/web/npm-src` (using a temporary workspace when XML dependencies apply)
 
 ### Adding Build Dependencies
 

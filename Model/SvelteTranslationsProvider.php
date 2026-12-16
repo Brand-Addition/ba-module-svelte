@@ -23,7 +23,7 @@ class SvelteTranslationsProvider
     private const STATIC_SCAN_PATH_SUFFIXES = [
         'js',
         'svelte',
-        'svelte-src/src',
+        'npm-src/src',
     ];
     private const SKIPPED_DIRECTORY_NAMES = ['dist', 'node_modules'];
     private const TRANSLATION_PATTERNS = [

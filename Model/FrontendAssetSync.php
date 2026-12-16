@@ -45,8 +45,8 @@ class FrontendAssetSync
             if (is_dir($targetPath.DIRECTORY_SEPARATOR . 'svelte')) {
                 $this->removeDirectory($targetPath . DIRECTORY_SEPARATOR . 'svelte');
             }
-            if (is_dir($targetPath.DIRECTORY_SEPARATOR . 'svelte-src')) {
-                $this->removeDirectory($targetPath . DIRECTORY_SEPARATOR . 'svelte-src');
+            if (is_dir($targetPath.DIRECTORY_SEPARATOR . 'npm-src')) {
+                $this->removeDirectory($targetPath . DIRECTORY_SEPARATOR . 'npm-src');
             }
         }
     }
@@ -76,7 +76,7 @@ class FrontendAssetSync
         }
 
         return is_dir($sourcePath . DIRECTORY_SEPARATOR . 'svelte')
-            || is_dir($sourcePath . DIRECTORY_SEPARATOR . 'svelte-src');
+            || is_dir($sourcePath . DIRECTORY_SEPARATOR . 'npm-src');
     }
 
     private function buildFrontendAssetPath(string $modulePath, string $area): string

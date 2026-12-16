@@ -9,7 +9,6 @@ interface DependencyManagerInterface
      * @return list<string> output
      */
     public function ensureDependenciesAreInstalled(
-        string $packagesJsonDirectory,
         string $module,
         bool $showAllOutput = false,
     ): array;
@@ -19,7 +18,7 @@ interface DependencyManagerInterface
      * @throws InvalidArgumentException
      */
     public function executeNpmScriptCommand(
-        string $packagesJsonDirectory,
+        string $module,
         string $command,
         array $env
     ): string;
