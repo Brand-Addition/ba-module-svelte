@@ -35,38 +35,18 @@ class DependencyManager implements \BA\Svelte\Api\Npm\DependencyManagerInterface
             return ['BA Svelte: Skipping build (package.json not found).'];
         }
 
-        $deps = [];
-        foreach ($this->areaList->getCodes() as $areaCode) {
-            $deps[$areaCode] = $this->dependencyConfig->getDependencies($areaCode, $module);
-        }
         if ($this->hasBuildDependencies($npmSourcePath)) {
             $output[] = 'NPM dependencies already installed.';
             return $output;
         }
+        // Early returns end.
 
-        $output[] = 'Installing NPM dependencies.';
-
-        if (is_file($npmSourcePath . DIRECTORY_SEPARATOR . 'package-lock.json')) {
-            $shellOutput = $this->runShellCommand(
-                label: 'npm ci',
-                command: 'cd %s && npm ci --ignore-scripts --audit-level=high',
-                arguments: [$npmSourcePath],
-            );
-            if ($showAllOutput) {
-                $output[] = $shellOutput;
-            }
-            return $output;
+        $deps = [];
+        foreach ($this->areaList->getCodes() as $areaCode) {
+            $output = [...$output, ...$this->installDependencyForArea($this->dependencyConfig->getDependencies($areaCode, $module))];
         }
 
-        $shellOutput = $this->runShellCommand(
-            label: 'npm install',
-            command: 'cd %s && npm install --ignore-scripts --audit-level=high',
-            arguments: [$npmSourcePath],
-        );
-        if ($showAllOutput) {
-            $output[] = $shellOutput;
-        }
-        return $output;
+        return $output
     }
 
     /**
@@ -99,6 +79,36 @@ class DependencyManager implements \BA\Svelte\Api\Npm\DependencyManagerInterface
             command: 'cd %s && env SCD_ROOT=%s npm run %s',
             arguments: [$packagesJsonDirectory, $command],
         );
+    }
+
+    /**
+     *
+     * @param list<\BA\Svelte\Model\Dto\NpmDependency> $deps
+     * @param string $area
+     * @param string $module
+     * @return string[]
+     */
+    private function installDependencyForArea(array $deps, string $area, string $module): array
+    {
+        $output = [];
+
+        $originalPackagesJsonContents = file_get_contents();
+        // adjust contents & save
+        // npm install
+        // copy node_modules to node_modules_<area>
+        // return packages.json bock to original
+
+        $output[] = 'Installing NPM dependencies.';
+
+        $shellOutput = $this->runShellCommand(
+            label: 'npm install',
+            command: 'cd %s && npm install --ignore-scripts --audit-level=high',
+            arguments: [$npmSourcePath],
+        );
+        if ($showAllOutput) {
+            $output[] = $shellOutput;
+        }
+        return $output;
     }
 
     /**
