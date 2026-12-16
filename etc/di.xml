@@ -6,6 +6,7 @@
                 <item name="baSveltePropsCommand" xsi:type="object">BA\Svelte\Console\Command\GeneratePropsSnippetCommand</item>
                 <item name="baSvelteResolverListCommand" xsi:type="object">BA\Svelte\Console\Command\ResolverListCommand</item>
                 <item name="baSvelteWatchCommand" xsi:type="object">BA\Svelte\Console\Command\WatchCommand</item>
+                <item name="baSvelteDevConfigCommand" xsi:type="object">BA\Svelte\Console\Command\Dev\ConfigOutput</item>
             </argument>
         </arguments>
     </type>

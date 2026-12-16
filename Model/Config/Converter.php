@@ -16,10 +16,10 @@ class Converter implements ConverterInterface
     {
         $dependencies = [];
         foreach ($source->getElementsByTagName('dependencies') as $dependencyList) {
-            $module = trim($dependencyList->getAttribute('module'));
+            $module = trim($dependencyList->getAttribute('for'));
             if (preg_match('/^[A-Z][A-Za-z0-9]*_[A-Z][A-Za-z0-9]*$/', $module) !== 1) {
                 throw new LocalizedException(
-                    __('Invalid module name "%1" in npm.xml', [$module])
+                    __('Invalid module name "%1" in npm.xml. Make sure you have your `for` attribute on <dependencies>', [$module])
                 );
             }
             foreach ($dependencyList->getElementsByTagName('dependency') as $dependency) {
@@ -34,7 +34,7 @@ class Converter implements ConverterInterface
                     );
                 }
 
-                $dependencies[$module] = [$name => $spec];
+                $dependencies[$module][] = [$name => $spec];
             }
         }
 
